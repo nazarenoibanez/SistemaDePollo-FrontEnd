@@ -109,7 +109,6 @@ function abrirEdicion(id: number) {
 }
 function cerrarFormulario() {
   mostrarFormulario.value = false
-  recargar()
 }
 function confirmarBaja(id: number) {
   idABorrar.value = id
@@ -121,7 +120,6 @@ async function eliminar() {
     await galponstoreBorrar(idABorrar.value)
   }
   confirmandoBaja.value = false
-  recargar()
 }
 
 async function galponstoreBorrar(id: number) {

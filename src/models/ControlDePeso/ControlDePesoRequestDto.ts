@@ -1,6 +1,6 @@
 export interface ControlDePesoRequestDto {
   conteodepollosId: number
-  fechaPasaje: string // Formato yyyy-MM-dd
+  fechaPasaje: string
   edadDias: number
   pesoPromedioGr: number
 }

@@ -39,30 +39,34 @@ export const useTrabajadorStore = defineStore('trabajador', () => {
     }
   }
 
-  async function create(dto: TrabajadorRequestDto) {
+  async function create(dto: TrabajadorRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.post('/Trabajador/Registrar', dto)
       notificarExito('Trabajador registrado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('Error al registrar el trabajador')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'Error al registrar el trabajador'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
-  async function update(id: number, dto: TrabajadorRequestDto) {
+  async function update(id: number, dto: TrabajadorRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.put(`/Trabajador/Editar?id=${id}`, dto)
       notificarExito('Trabajador actualizado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('No se pudo actualizar el trabajador')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'No se pudo actualizar el trabajador'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
   async function borrar(id: number) {

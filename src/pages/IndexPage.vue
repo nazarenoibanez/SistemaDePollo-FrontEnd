@@ -6,7 +6,6 @@
         <div class="text-h5 q-mt-sm">Criadero de Pollos</div>
       </q-card-section>
 
-      <!-- Con sesión: saludo y acceso a la grilla. Sin sesión: invitación a ingresar -->
       <q-card-section v-if="auth.isAuthenticated">
         <div class="text-subtitle1">Hola, {{ auth.userName }}</div>
         <q-btn label="Ver galpones" icon="warehouse" color="primary" class="q-mt-md" to="/galpones" />

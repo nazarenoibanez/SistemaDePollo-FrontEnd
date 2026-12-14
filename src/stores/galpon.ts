@@ -39,32 +39,34 @@ export const useGalponStore = defineStore('galpon', () => {
     }
   }
 
-  async function create(dto: GalponesRequestDto) {
+  async function create(dto: GalponesRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.post('/Galpones/Crear', dto)
       notificarExito('Galpón creado correctamente')
       await fetchAll()
+      return true
     } catch (e) {
-      if (isAxiosError(e) && e.response?.data) {
-        notificarError('Error al crear el galpón')
-      }
+      notificarError(mensajeDeError(e, 'Error al crear el galpón'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
-  async function update(id: number, dto: GalponesRequestDto) {
+  async function update(id: number, dto: GalponesRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.put(`/Galpones/Editar?id=${id}`, dto)
       notificarExito('Galpón actualizado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('No se pudo actualizar el galpón')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'No se pudo actualizar el galpón'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
   async function borrar(id: number) {

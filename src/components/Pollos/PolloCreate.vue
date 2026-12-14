@@ -52,13 +52,13 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { QForm } from 'quasar'
+import type { QForm } from 'quasar'
 import { usePolloStore } from '@/stores/Pollos'
 import type { PollosRequestDto } from '@/models/Pollos/PollosRequestDto'
 import { tiposDePollo, tiposDeAlimento, valorPorNombre } from '@/Utils/Opciones'
 
 const props = defineProps<{ editId: number | null }>()
-const emit = defineEmits(['close'])
+const emit = defineEmits<{ close: [] }>()
 
 const polloStore = usePolloStore()
 const formRef = ref<QForm | null>(null)
@@ -86,11 +86,12 @@ async function onSubmit() {
   const valido = await formRef.value?.validate()
   if (!valido) return
 
+  let guardado: boolean
   if (props.editId) {
-    await polloStore.update(props.editId, form.value)
+    guardado = await polloStore.update(props.editId, form.value)
   } else {
-    await polloStore.create(form.value)
+    guardado = await polloStore.create(form.value)
   }
-  emit('close')
+  if (guardado) emit('close')
 }
 </script>

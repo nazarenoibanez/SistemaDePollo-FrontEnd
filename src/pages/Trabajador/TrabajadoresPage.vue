@@ -69,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import type { RolEmpleado } from '@/models/enums'
 import { onMounted, ref } from 'vue'
 import type { QTableColumn } from 'quasar'
 import { roles, etiqueta } from '@/Utils/Opciones'
@@ -95,7 +96,7 @@ const columns: QTableColumn<TrabajadorResponseDto>[] = [
     field: 'rol',
     align: 'left',
     sortable: true,
-    format: (v: number) => etiqueta(roles, v),
+    format: (v: RolEmpleado) => etiqueta(roles, v),
   },
   {
     name: 'fechaSalida',
@@ -121,7 +122,6 @@ function abrirEdicion(id: number) {
 }
 function cerrarFormulario() {
   mostrarFormulario.value = false
-  recargar()
 }
 function confirmarBaja(id: number) {
   idABorrar.value = id
@@ -133,7 +133,6 @@ async function eliminar() {
     await trabajadorStore.borrar(idABorrar.value)
   }
   confirmandoBaja.value = false
-  recargar()
 }
 
 onMounted(() => {

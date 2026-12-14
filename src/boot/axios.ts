@@ -9,10 +9,8 @@ declare module 'vue' {
   }
 }
 
-// Instancia de axios apuntando a la API del Criadero de Pollos.
-// Los stores importan `api` directamente; `$api` queda disponible en los componentes.
 const api = axios.create({
-  baseURL: 'https://localhost:7100/api', // perfil "https" del backend (launchSettings.json)
+  baseURL: 'https://localhost:7100/api',
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -20,7 +18,6 @@ export default defineBoot(({ app, router }) => {
   app.config.globalProperties.$axios = axios
   app.config.globalProperties.$api = api
 
-  // ANTES de cada peticion: si hay sesion, se agrega el token en el header Authorization
   api.interceptors.request.use((config) => {
     const auth = useAuthStore()
     if (auth.token) {
@@ -29,7 +26,6 @@ export default defineBoot(({ app, router }) => {
     return config
   })
 
-  // DESPUES de cada respuesta: si la API contesta 401, el token no sirve mas (vencido o invalido)
   api.interceptors.response.use(
     (response) => response,
     (error: unknown) => {

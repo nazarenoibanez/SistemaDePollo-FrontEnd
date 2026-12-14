@@ -9,14 +9,16 @@
 
     <q-card-section>
       <q-form ref="formRef" greedy @submit.prevent="onSubmit">
-        <q-input
-          v-model.number="form.galponesID"
-          label="ID Galpón"
-          type="number"
+        <q-select
+          v-model="form.galponesID"
+          :options="opcionesGalpones"
+          label="Galpón"
           outlined
+          emit-value
+          map-options
           class="q-mb-sm"
           lazy-rules
-          :rules="[(v: number) => v > 0 || 'Ingresa un ID de galpón válido']"
+          :rules="[(v: number | null) => v !== null || 'Seleccioná un galpón']"
         />
         <q-input
           v-model="form.descripcion"
@@ -59,7 +61,7 @@
         />
         <q-select
           v-model="form.estado"
-          :options="estados"
+          :options="estadosMantenimiento"
           label="Estado"
           outlined
           class="q-mb-sm"
@@ -80,34 +82,37 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { QForm } from 'quasar'
+import { computed, onMounted, ref } from 'vue'
+import type { QForm } from 'quasar'
 import { useMantenimientoYEmergenciasStore } from '@/stores/MantenimientoYEmergencia'
+import { useGalponStore } from '@/stores/galpon'
+import { estadosMantenimiento } from '@/models/enums'
+import { fechaLocalHoy, fechaParaInput } from '@/Utils/Fechas'
+import type { FormularioConIds } from '@/models/formularios'
 import type { MantenimientoYEmergenciasRequestDto } from '@/models/MantenimientoYEmergencia/MantenimientoYEmergenciasRequestDto'
 
 const props = defineProps<{ editId: number | null }>()
-const emit = defineEmits(['close'])
+const emit = defineEmits<{ close: [] }>()
 
 const mantenimientoStore = useMantenimientoYEmergenciasStore()
+const galponStore = useGalponStore()
 const formRef = ref<QForm | null>(null)
 
-const estados = ['Pendiente', 'En proceso', 'Resuelto']
-
-const form = ref<MantenimientoYEmergenciasRequestDto>({
-  galponesID: 0,
+const form = ref<FormularioConIds<MantenimientoYEmergenciasRequestDto, 'galponesID'>>({
+  galponesID: null,
   descripcion: '',
   costo: 0,
-  fechaRepote: new Date().toISOString().split('T')[0]!,
+  fechaRepote: fechaLocalHoy(),
   fechaResolucion: null,
   estado: 'Pendiente',
 })
 
-function soloFecha(v: string | null): string | null {
-  if (!v || v.startsWith('0001')) return null
-  return v.split('T')[0] ?? null
-}
+const opcionesGalpones = computed(() =>
+  galponStore.galpones.map((g) => ({ value: g.id, label: g.nombre })),
+)
 
 onMounted(async () => {
+  await galponStore.fetchAll()
   if (props.editId) {
     const m = await mantenimientoStore.fetchById(props.editId)
     if (m) {
@@ -115,8 +120,8 @@ onMounted(async () => {
         galponesID: m.galponesID,
         descripcion: m.descripcion,
         costo: m.costo,
-        fechaRepote: soloFecha(m.fechaRepote) ?? '',
-        fechaResolucion: soloFecha(m.fechaResolucion),
+        fechaRepote: fechaParaInput(m.fechaRepote) ?? '',
+        fechaResolucion: fechaParaInput(m.fechaResolucion),
         estado: m.estado || 'Pendiente',
       }
     }
@@ -127,17 +132,20 @@ async function onSubmit() {
   const valido = await formRef.value?.validate()
   if (!valido) return
 
-  if (props.editId) {
-    await mantenimientoStore.update(props.editId, {
-      ...form.value,
-      fechaResolucion: form.value.fechaResolucion || null,
-    })
-  } else {
-    await mantenimientoStore.create({
-      ...form.value,
-      fechaResolucion: form.value.fechaResolucion || null,
-    })
+  const { galponesID, ...resto } = form.value
+  if (galponesID === null) return
+  const dto: MantenimientoYEmergenciasRequestDto = {
+    galponesID,
+    ...resto,
+    fechaResolucion: resto.fechaResolucion || null,
   }
-  emit('close')
+
+  let guardado: boolean
+  if (props.editId) {
+    guardado = await mantenimientoStore.update(props.editId, dto)
+  } else {
+    guardado = await mantenimientoStore.create(dto)
+  }
+  if (guardado) emit('close')
 }
 </script>

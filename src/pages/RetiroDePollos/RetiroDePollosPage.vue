@@ -86,7 +86,7 @@ const idABorrar = ref<number | null>(null)
 
 const columns: QTableColumn<RetiroDePollosResponseDto>[] = [
   { name: 'id', label: 'ID', field: 'id', align: 'left', sortable: true },
-  { name: 'controlID', label: 'ID Control', field: 'controlID', align: 'center', sortable: true },
+  { name: 'controlDePesoId', label: 'ID Control', field: 'controlDePesoId', align: 'center', sortable: true },
   {
     name: 'fechaRetiro',
     label: 'Fecha Retiro',
@@ -125,7 +125,6 @@ function abrirEdicion(id: number) {
 }
 function cerrarFormulario() {
   mostrarFormulario.value = false
-  recargar()
 }
 function confirmarBaja(id: number) {
   idABorrar.value = id
@@ -137,7 +136,6 @@ async function eliminar() {
     await retiroStore.borrar(idABorrar.value)
   }
   confirmandoBaja.value = false
-  recargar()
 }
 
 onMounted(() => {

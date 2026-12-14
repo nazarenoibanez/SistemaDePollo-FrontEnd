@@ -79,6 +79,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import type { QTableColumn } from 'quasar'
+import type { EstadoMantenimiento } from '@/models/enums'
+import { fechaParaTabla } from '@/Utils/Fechas'
 import { useMantenimientoYEmergenciasStore } from '@/stores/MantenimientoYEmergencia'
 import type { MantenimientoYEmergenciasResponseDto } from '@/models/MantenimientoYEmergencia/MantenimientoYEmergenciasResponseDto'
 import MantenimientoYEmergenciasCreate from '@/components/MantenimientoYEmergencia/MantenimientoYEmergenciasCreate.vue'
@@ -90,17 +92,15 @@ const editId = ref<number | null>(null)
 const confirmandoBaja = ref(false)
 const idABorrar = ref<number | null>(null)
 
-// La API devuelve 0001-01-01 cuando todavía no hay fecha de resolución
-function formatoFecha(v: string | null): string {
-  if (!v || v.startsWith('0001')) return '—'
-  return v.split('T')[0] ?? ''
-}
-
-function colorEstado(estado: string): string {
-  const e = (estado ?? '').toLowerCase()
-  if (e.includes('resuelto')) return 'positive'
-  if (e.includes('proceso')) return 'info'
-  return 'warning'
+function colorEstado(estado: EstadoMantenimiento): string {
+  switch (estado) {
+    case 'Resuelto':
+      return 'positive'
+    case 'En proceso':
+      return 'info'
+    default:
+      return 'warning'
+  }
 }
 
 const columns: QTableColumn<MantenimientoYEmergenciasResponseDto>[] = [
@@ -120,7 +120,7 @@ const columns: QTableColumn<MantenimientoYEmergenciasResponseDto>[] = [
     field: 'fechaRepote',
     align: 'left',
     sortable: true,
-    format: (v: string | null) => formatoFecha(v),
+    format: (v: string | null) => fechaParaTabla(v),
   },
   {
     name: 'fechaResolucion',
@@ -128,7 +128,7 @@ const columns: QTableColumn<MantenimientoYEmergenciasResponseDto>[] = [
     field: 'fechaResolucion',
     align: 'left',
     sortable: true,
-    format: (v: string | null) => formatoFecha(v),
+    format: (v: string | null) => fechaParaTabla(v),
   },
   { name: 'estado', label: 'Estado', field: 'estado', align: 'center', sortable: true },
   { name: 'acciones', label: 'Acciones', field: 'id', align: 'right' },
@@ -147,7 +147,6 @@ function abrirEdicion(id: number) {
 }
 function cerrarFormulario() {
   mostrarFormulario.value = false
-  recargar()
 }
 function confirmarBaja(id: number) {
   idABorrar.value = id
@@ -159,7 +158,6 @@ async function eliminar() {
     await mantenimientoStore.borrar(idABorrar.value)
   }
   confirmandoBaja.value = false
-  recargar()
 }
 
 onMounted(() => {

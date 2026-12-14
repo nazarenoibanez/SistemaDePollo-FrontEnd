@@ -7,14 +7,16 @@
 
     <q-card-section>
       <q-form ref="formRef" greedy @submit.prevent="onSubmit">
-        <q-input
-          v-model.number="form.controlDePesoId"
-          label="ID Control de Peso"
-          type="number"
+        <q-select
+          v-model="form.controlDePesoId"
+          :options="opcionesControles"
+          label="Control de peso"
           outlined
+          emit-value
+          map-options
           class="q-mb-sm"
           lazy-rules
-          :rules="[(v: number) => v > 0 || 'Ingresa un ID de control válido']"
+          :rules="[(v: number | null) => v !== null || 'Seleccioná un control de peso']"
         />
         <q-input
           v-model="form.fechaRetiro"
@@ -23,6 +25,8 @@
           outlined
           class="q-mb-sm"
           stack-label
+          lazy-rules
+          :rules="[(v: string) => !!v || 'Ingresa la fecha de retiro']"
         />
         <q-input
           v-model.number="form.cantidadRetirada"
@@ -76,33 +80,45 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { QForm } from 'quasar'
+import { computed, onMounted, ref } from 'vue'
+import type { QForm } from 'quasar'
 import { useRetiroDePollosStore } from '@/stores/RetiroDePollos'
+import { useControlDePesoStore } from '@/stores/ControlDePeso'
+import { fechaLocalHoy, fechaParaInput, fechaParaTabla } from '@/Utils/Fechas'
+import type { FormularioConIds } from '@/models/formularios'
 import type { RetiroDePollosRequestDto } from '@/models/RetiroDePollos/RetiroDePollosRequestDto'
 
 const props = defineProps<{ editId: number | null }>()
-const emit = defineEmits(['close'])
+const emit = defineEmits<{ close: [] }>()
 
 const retiroStore = useRetiroDePollosStore()
+const controlStore = useControlDePesoStore()
 const formRef = ref<QForm | null>(null)
 
-const form = ref<RetiroDePollosRequestDto>({
-  controlDePesoId: 0,
-  fechaRetiro: fechaLocalActual(),
+const form = ref<FormularioConIds<RetiroDePollosRequestDto, 'controlDePesoId'>>({
+  controlDePesoId: null,
+  fechaRetiro: fechaLocalHoy(),
   cantidadRetirada: 0,
   pesoTotalKG: 0,
   destino: '',
   mortalidadCarga: 0,
 })
 
+const opcionesControles = computed(() =>
+  controlStore.controles.map((c) => ({
+    value: c.id,
+    label: `#${c.id} · ${c.nombreDelGalpon ?? 'Sin galpón'} / ${c.nombreDelPollo ?? 'Sin pollo'} · ${fechaParaTabla(c.fechaPasaje)}`,
+  })),
+)
+
 onMounted(async () => {
+  await controlStore.fetchAll()
   if (props.editId) {
     const r = await retiroStore.fetchById(props.editId)
     if (r) {
       form.value = {
-        controlDePesoId: r.controlID,
-        fechaRetiro: r.fechaRetiro ? r.fechaRetiro.slice(0, 10) : '',
+        controlDePesoId: r.controlDePesoId,
+        fechaRetiro: fechaParaInput(r.fechaRetiro) ?? '',
         cantidadRetirada: r.cantidadRetirada,
         pesoTotalKG: r.pesoTotalKG,
         destino: r.destino,
@@ -116,19 +132,16 @@ async function onSubmit() {
   const valido = await formRef.value?.validate()
   if (!valido) return
 
-  if (props.editId) {
-    await retiroStore.update(props.editId, form.value)
-  } else {
-    await retiroStore.create(form.value)
-  }
-  emit('close')
-}
+  const { controlDePesoId, ...resto } = form.value
+  if (controlDePesoId === null) return
+  const dto: RetiroDePollosRequestDto = { controlDePesoId, ...resto }
 
-function fechaLocalActual(): string {
-  const hoy = new Date()
-  const anio = hoy.getFullYear()
-  const mes = String(hoy.getMonth() + 1).padStart(2, '0')
-  const dia = String(hoy.getDate()).padStart(2, '0')
-  return `${anio}-${mes}-${dia}`
+  let guardado: boolean
+  if (props.editId) {
+    guardado = await retiroStore.update(props.editId, dto)
+  } else {
+    guardado = await retiroStore.create(dto)
+  }
+  if (guardado) emit('close')
 }
 </script>

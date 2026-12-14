@@ -38,30 +38,34 @@ export const usePolloStore = defineStore('pollo', () => {
     }
   }
 
-  async function create(dto: PollosRequestDto) {
+  async function create(dto: PollosRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.post('/Pollos/Crear', dto)
       notificarExito('Pollo creado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('Error al crear el pollo')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'Error al crear el pollo'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
-  async function update(id: number, dto: PollosRequestDto) {
+  async function update(id: number, dto: PollosRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.put(`/Pollos/Editar?id=${id}`, dto)
       notificarExito('Pollo actualizado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('No se pudo actualizar el pollo')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'No se pudo actualizar el pollo'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
   async function borrar(id: number) {

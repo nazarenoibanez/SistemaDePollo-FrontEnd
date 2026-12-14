@@ -79,17 +79,17 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { QForm } from 'quasar'
+import type { QForm } from 'quasar'
 import { useGalponStore } from '@/stores/galpon'
 import type { GalponesRequestDto } from '@/models/Galpon/GalponesRequestDto'
 
 const props = defineProps<{ editId: number | null }>()
-const emit = defineEmits(['close'])
+const emit = defineEmits<{ close: [] }>()
 
 const galponStore = useGalponStore()
 const formRef = ref<QForm | null>(null)
 
-const form = ref({ nombre: '', cantidadAlmacenado: 0 })
+const form = ref<Omit<GalponesRequestDto, 'tamaño'>>({ nombre: '', cantidadAlmacenado: 0 })
 const ancho = ref<number | null>(null)
 const largo = ref<number | null>(null)
 const tamanoAnterior = ref('')
@@ -134,11 +134,12 @@ async function onSubmit() {
     cantidadAlmacenado: form.value.cantidadAlmacenado,
   }
 
+  let guardado: boolean
   if (props.editId) {
-    await galponStore.update(props.editId, dto)
+    guardado = await galponStore.update(props.editId, dto)
   } else {
-    await galponStore.create(dto)
+    guardado = await galponStore.create(dto)
   }
-  emit('close')
+  if (guardado) emit('close')
 }
 </script>
