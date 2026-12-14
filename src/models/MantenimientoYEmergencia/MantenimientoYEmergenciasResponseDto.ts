@@ -1,3 +1,5 @@
+import type { EstadoMantenimiento } from '@/models/enums'
+
 export interface MantenimientoYEmergenciasResponseDto {
   id: number
   galponesID: number
@@ -5,6 +7,6 @@ export interface MantenimientoYEmergenciasResponseDto {
   costo: number
   fechaRepote: string
   fechaResolucion: string | null
-  estado: string
+  estado: EstadoMantenimiento
   nombreGalpon: string | null
 }

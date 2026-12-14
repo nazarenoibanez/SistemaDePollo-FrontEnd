@@ -7,14 +7,16 @@
 
     <q-card-section>
       <q-form ref="formRef" greedy @submit.prevent="onSubmit">
-        <q-input
-          v-model.number="form.conteodepollosId"
-          label="ID Conteo de Pollos"
-          type="number"
+        <q-select
+          v-model="form.conteodepollosId"
+          :options="opcionesConteos"
+          label="Conteo de pollos"
           outlined
+          emit-value
+          map-options
           class="q-mb-sm"
           lazy-rules
-          :rules="[(v: number) => v > 0 || 'Ingresa un ID de conteo válido']"
+          :rules="[(v: number | null) => v !== null || 'Seleccioná un conteo']"
         />
         <q-input
           v-model="form.fechaPasaje"
@@ -61,31 +63,43 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { QForm } from 'quasar'
+import { computed, onMounted, ref } from 'vue'
+import type { QForm } from 'quasar'
 import { useControlDePesoStore } from '@/stores/ControlDePeso'
+import { useConteoDePollosStore } from '@/stores/ConteoDePollos'
+import { fechaLocalHoy, fechaParaInput } from '@/Utils/Fechas'
+import type { FormularioConIds } from '@/models/formularios'
 import type { ControlDePesoRequestDto } from '@/models/ControlDePeso/ControlDePesoRequestDto'
 
 const props = defineProps<{ editId: number | null }>()
-const emit = defineEmits(['close'])
+const emit = defineEmits<{ close: [] }>()
 
 const controlStore = useControlDePesoStore()
+const conteoStore = useConteoDePollosStore()
 const formRef = ref<QForm | null>(null)
 
-const form = ref<ControlDePesoRequestDto>({
-  conteodepollosId: 0,
-  fechaPasaje: new Date().toISOString().split('T')[0]!,
+const form = ref<FormularioConIds<ControlDePesoRequestDto, 'conteodepollosId'>>({
+  conteodepollosId: null,
+  fechaPasaje: fechaLocalHoy(),
   edadDias: 0,
   pesoPromedioGr: 0,
 })
 
+const opcionesConteos = computed(() =>
+  conteoStore.conteos.map((c) => ({
+    value: c.id,
+    label: `#${c.id} · ${c.nombreGalpon ?? 'Sin galpón'} / ${c.nombrePollo ?? 'Sin pollo'} (${c.cantidadPollos})`,
+  })),
+)
+
 onMounted(async () => {
+  await conteoStore.fetchAll()
   if (props.editId) {
     const c = await controlStore.fetchById(props.editId)
     if (c) {
       form.value = {
-        conteodepollosId: c.controlID,
-        fechaPasaje: c.fechaPasaje ? c.fechaPasaje.split('T')[0]! : '',
+        conteodepollosId: c.conteodepollosId,
+        fechaPasaje: fechaParaInput(c.fechaPasaje) ?? '',
         edadDias: c.edadDias,
         pesoPromedioGr: c.pesoPromedioGr,
       }
@@ -97,11 +111,16 @@ async function onSubmit() {
   const valido = await formRef.value?.validate()
   if (!valido) return
 
+  const { conteodepollosId, ...resto } = form.value
+  if (conteodepollosId === null) return
+  const dto: ControlDePesoRequestDto = { conteodepollosId, ...resto }
+
+  let guardado: boolean
   if (props.editId) {
-    await controlStore.update(props.editId, form.value)
+    guardado = await controlStore.update(props.editId, dto)
   } else {
-    await controlStore.create(form.value)
+    guardado = await controlStore.create(dto)
   }
-  emit('close')
+  if (guardado) emit('close')
 }
 </script>

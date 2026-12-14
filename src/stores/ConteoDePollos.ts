@@ -38,30 +38,34 @@ export const useConteoDePollosStore = defineStore('conteoDePollos', () => {
     }
   }
 
-  async function create(dto: ConteoDePollosRequestDto) {
+  async function create(dto: ConteoDePollosRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.post('/ConteoDePollos/Crear', dto)
       notificarExito('Conteo de pollos registrado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('Error al registrar el conteo')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'Error al registrar el conteo'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
-  async function update(id: number, dto: ConteoDePollosRequestDto) {
+  async function update(id: number, dto: ConteoDePollosRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.put(`/ConteoDePollos/Editar?id=${id}`, dto)
       notificarExito('Conteo actualizado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('No se pudo actualizar el conteo')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'No se pudo actualizar el conteo'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
   async function borrar(id: number) {

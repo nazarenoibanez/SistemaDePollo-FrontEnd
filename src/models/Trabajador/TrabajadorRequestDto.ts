@@ -1,9 +1,11 @@
+import type { RolEmpleado } from '@/models/enums'
+
 export interface TrabajadorRequestDto {
   nombre: string
   apellido: string
-  rol: number // 0 = Empleado, 1 = Supervisor, 2 = Jefe
+  rol: RolEmpleado
   email: string
-  fechaDeNacimiento: string // Formato yyyy-MM-dd
+  fechaDeNacimiento: string
   fechaIngreso: string
-  fechaSalida: string | null // Opcional: null si el trabajador sigue en el criadero
+  fechaSalida: string | null
 }

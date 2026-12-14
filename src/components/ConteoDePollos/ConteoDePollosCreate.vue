@@ -7,23 +7,27 @@
 
     <q-card-section>
       <q-form ref="formRef" greedy @submit.prevent="onSubmit">
-        <q-input
-          v-model.number="form.galponesID"
-          label="ID Galpón"
-          type="number"
+        <q-select
+          v-model="form.galponesID"
+          :options="opcionesGalpones"
+          label="Galpón"
           outlined
+          emit-value
+          map-options
           class="q-mb-sm"
           lazy-rules
-          :rules="[(v: number) => v > 0 || 'Ingresa un ID de galpón válido']"
+          :rules="[(v: number | null) => v !== null || 'Seleccioná un galpón']"
         />
-        <q-input
-          v-model.number="form.pollosID"
-          label="ID Pollo"
-          type="number"
+        <q-select
+          v-model="form.pollosID"
+          :options="opcionesPollos"
+          label="Pollo"
           outlined
+          emit-value
+          map-options
           class="q-mb-sm"
           lazy-rules
-          :rules="[(v: number) => v > 0 || 'Ingresa un ID de pollo válido']"
+          :rules="[(v: number | null) => v !== null || 'Seleccioná un pollo']"
         />
         <q-input
           v-model.number="form.cantidadPollos"
@@ -50,24 +54,41 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { QForm } from 'quasar'
+import { computed, onMounted, ref } from 'vue'
+import type { QForm } from 'quasar'
 import { useConteoDePollosStore } from '@/stores/ConteoDePollos'
+import { useGalponStore } from '@/stores/galpon'
+import { usePolloStore } from '@/stores/Pollos'
+import { etiqueta, tiposDePollo } from '@/Utils/Opciones'
+import type { FormularioConIds } from '@/models/formularios'
 import type { ConteoDePollosRequestDto } from '@/models/ConteoDePollos/ConteoDePollosRequestDto'
 
 const props = defineProps<{ editId: number | null }>()
-const emit = defineEmits(['close'])
+const emit = defineEmits<{ close: [] }>()
 
 const conteoStore = useConteoDePollosStore()
+const galponStore = useGalponStore()
+const polloStore = usePolloStore()
 const formRef = ref<QForm | null>(null)
 
-const form = ref<ConteoDePollosRequestDto>({
-  galponesID: 0,
-  pollosID: 0,
+const form = ref<FormularioConIds<ConteoDePollosRequestDto, 'galponesID' | 'pollosID'>>({
+  galponesID: null,
+  pollosID: null,
   cantidadPollos: 0,
 })
 
+const opcionesGalpones = computed(() =>
+  galponStore.galpones.map((g) => ({ value: g.id, label: g.nombre })),
+)
+const opcionesPollos = computed(() =>
+  polloStore.pollos.map((p) => ({
+    value: p.id,
+    label: `${p.nombre} (${etiqueta(tiposDePollo, p.tipoPollo)})`,
+  })),
+)
+
 onMounted(async () => {
+  await Promise.all([galponStore.fetchAll(), polloStore.fetchAll()])
   if (props.editId) {
     const c = await conteoStore.fetchById(props.editId)
     if (c) {
@@ -84,11 +105,16 @@ async function onSubmit() {
   const valido = await formRef.value?.validate()
   if (!valido) return
 
+  const { galponesID, pollosID, ...resto } = form.value
+  if (galponesID === null || pollosID === null) return
+  const dto: ConteoDePollosRequestDto = { galponesID, pollosID, ...resto }
+
+  let guardado: boolean
   if (props.editId) {
-    await conteoStore.update(props.editId, form.value)
+    guardado = await conteoStore.update(props.editId, dto)
   } else {
-    await conteoStore.create(form.value)
+    guardado = await conteoStore.create(dto)
   }
-  emit('close')
+  if (guardado) emit('close')
 }
 </script>

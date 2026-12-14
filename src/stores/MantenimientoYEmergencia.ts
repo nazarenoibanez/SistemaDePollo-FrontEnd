@@ -42,30 +42,34 @@ export const useMantenimientoYEmergenciasStore = defineStore('mantenimientoYEmer
     }
   }
 
-  async function create(dto: MantenimientoYEmergenciasRequestDto) {
+  async function create(dto: MantenimientoYEmergenciasRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.post('/MantenimientoYEmergencias/Crear', dto)
       notificarExito('Registro de mantenimiento creado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('Error al crear el registro')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'Error al crear el registro'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
-  async function update(id: number, dto: MantenimientoYEmergenciasRequestDto) {
+  async function update(id: number, dto: MantenimientoYEmergenciasRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.put(`/MantenimientoYEmergencias/Editar?id=${id}`, dto)
       notificarExito('Registro actualizado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('No se pudo actualizar el registro')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'No se pudo actualizar el registro'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
   async function borrar(id: number) {

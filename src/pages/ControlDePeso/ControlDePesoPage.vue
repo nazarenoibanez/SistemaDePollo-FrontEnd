@@ -71,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import { fechaParaTabla } from '@/Utils/Fechas'
 import { onMounted, ref } from 'vue'
 import type { QTableColumn } from 'quasar'
 import { useControlDePesoStore } from '@/stores/ControlDePeso'
@@ -101,7 +102,7 @@ const columns: QTableColumn<ControlDePesoResponseDto>[] = [
     field: 'fechaPasaje',
     align: 'left',
     sortable: true,
-    format: (v: string) => (v ? (v.split('T')[0] ?? '') : ''),
+    format: (v: string) => fechaParaTabla(v),
   },
   { name: 'edadDias', label: 'Edad (días)', field: 'edadDias', align: 'center', sortable: true },
   {
@@ -127,7 +128,6 @@ function abrirEdicion(id: number) {
 }
 function cerrarFormulario() {
   mostrarFormulario.value = false
-  recargar()
 }
 function confirmarBaja(id: number) {
   idABorrar.value = id
@@ -139,7 +139,6 @@ async function eliminar() {
     await controlStore.borrar(idABorrar.value)
   }
   confirmandoBaja.value = false
-  recargar()
 }
 
 onMounted(() => {

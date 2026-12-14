@@ -1,6 +1,6 @@
 export interface RetiroDePollosRequestDto {
   controlDePesoId: number
-  fechaRetiro: string // Formato yyyy-MM-dd
+  fechaRetiro: string
   cantidadRetirada: number
   pesoTotalKG: number
   destino: string

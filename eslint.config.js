@@ -40,6 +40,11 @@ export default [
     languageOptions: {
       parser: tsParser,
     },
+    rules: {
+      // La regla base no entiende las declaraciones de TypeScript (interface, declare module, namespace)
+      'no-unused-vars': 'off',
+      'no-undef': 'off',
+    },
   },
 
   {

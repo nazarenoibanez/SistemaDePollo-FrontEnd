@@ -1,7 +1,6 @@
 export interface ControlDePesoResponseDto {
   id: number
-  // El backend devuelve aquí el id del conteo de pollos (así se llama en la API)
-  controlID: number
+  conteodepollosId: number
   fechaPasaje: string
   edadDias: number
   pesoPromedioGr: number

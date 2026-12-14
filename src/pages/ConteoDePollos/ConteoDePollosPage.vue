@@ -111,7 +111,6 @@ function abrirEdicion(id: number) {
 }
 function cerrarFormulario() {
   mostrarFormulario.value = false
-  recargar()
 }
 function confirmarBaja(id: number) {
   idABorrar.value = id
@@ -123,7 +122,6 @@ async function eliminar() {
     await conteoStore.borrar(idABorrar.value)
   }
   confirmandoBaja.value = false
-  recargar()
 }
 
 onMounted(() => {

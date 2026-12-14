@@ -87,13 +87,13 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { QForm } from 'quasar'
+import type { QForm } from 'quasar'
 import { useTrabajadorStore } from '@/stores/Trabajador'
 import type { TrabajadorRequestDto } from '@/models/Trabajador/TrabajadorRequestDto'
 import { roles } from '@/Utils/Opciones'
 import { fechaParaInput } from '@/Utils/Fechas'
 
-const emit = defineEmits(['close'])
+const emit = defineEmits<{ close: [] }>()
 const props = defineProps<{ editId: number | null }>()
 
 const trabajadorStore = useTrabajadorStore()
@@ -132,11 +132,12 @@ async function onSubmit() {
 
   const dto: TrabajadorRequestDto = { ...form.value, fechaSalida: form.value.fechaSalida || null }
 
+  let guardado: boolean
   if (props.editId) {
-    await trabajadorStore.update(props.editId, dto)
+    guardado = await trabajadorStore.update(props.editId, dto)
   } else {
-    await trabajadorStore.create(dto)
+    guardado = await trabajadorStore.create(dto)
   }
-  emit('close')
+  if (guardado) emit('close')
 }
 </script>

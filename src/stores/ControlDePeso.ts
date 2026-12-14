@@ -38,30 +38,34 @@ export const useControlDePesoStore = defineStore('controlDePeso', () => {
     }
   }
 
-  async function create(dto: ControlDePesoRequestDto) {
+  async function create(dto: ControlDePesoRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.post('/ControlDePeso/Crear', dto)
       notificarExito('Control de peso registrado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('Error al registrar el control de peso')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'Error al registrar el control de peso'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
-  async function update(id: number, dto: ControlDePesoRequestDto) {
+  async function update(id: number, dto: ControlDePesoRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.put(`/ControlDePeso/Editar?id=${id}`, dto)
       notificarExito('Control de peso actualizado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('No se pudo actualizar el control de peso')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'No se pudo actualizar el control de peso'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
   async function borrar(id: number) {

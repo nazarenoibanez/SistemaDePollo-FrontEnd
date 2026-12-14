@@ -8,13 +8,43 @@ import type { LoginUserResponseDto } from '@/models/Auth/LoginUserResponseDto'
 const TOKEN_KEY = 'token'
 const USER_KEY = 'userName'
 
+function vencimientoDelToken(jwt: string): number | null {
+  try {
+    const payload = jwt.split('.')[1]
+    if (!payload) return null
+    const binario = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
+    const json = decodeURIComponent(
+      Array.from(binario, (ch) => '%' + ch.charCodeAt(0).toString(16).padStart(2, '0')).join(''),
+    )
+    const exp = (JSON.parse(json) as { exp?: unknown }).exp
+    return typeof exp === 'number' ? exp * 1000 : null
+  } catch {
+    return null
+  }
+}
+
+function tokenVencido(jwt: string): boolean {
+  const vencimiento = vencimientoDelToken(jwt)
+  return vencimiento !== null && vencimiento <= Date.now()
+}
+
+function leerTokenGuardado(): string | null {
+  const guardado = localStorage.getItem(TOKEN_KEY)
+  if (!guardado || tokenVencido(guardado)) {
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(USER_KEY)
+    return null
+  }
+  return guardado
+}
+
 export const useAuthStore = defineStore('auth', () => {
-  const token = ref<string | null>(localStorage.getItem(TOKEN_KEY))
-  const userName = ref<string | null>(localStorage.getItem(USER_KEY))
+  const token = ref<string | null>(leerTokenGuardado())
+  const userName = ref<string | null>(token.value ? localStorage.getItem(USER_KEY) : null)
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  const isAuthenticated = computed(() => token.value !== null)
+  const isAuthenticated = computed(() => !!token.value)
 
   async function login(credenciales: LoginUserRequestDto): Promise<boolean> {
     loading.value = true
@@ -45,5 +75,14 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem(USER_KEY)
   }
 
-  return { token, userName, loading, error, isAuthenticated, login, logout }
+  function sesionVigente(): boolean {
+    if (!token.value) return false
+    if (tokenVencido(token.value)) {
+      logout()
+      return false
+    }
+    return true
+  }
+
+  return { token, userName, loading, error, isAuthenticated, login, logout, sesionVigente }
 })

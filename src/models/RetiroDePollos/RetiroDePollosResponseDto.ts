@@ -1,6 +1,6 @@
 export interface RetiroDePollosResponseDto {
   id: number
-  controlID: number
+  controlDePesoId: number
   fechaRetiro: string
   cantidadRetirada: number
   pesoTotalKG: number

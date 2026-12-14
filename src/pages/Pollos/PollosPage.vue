@@ -71,6 +71,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import type { QTableColumn } from 'quasar'
+import type { TipoDePolloNombre, TipoDeAlimentoNombre } from '@/models/enums'
 import { tiposDePollo, tiposDeAlimento, etiqueta } from '@/Utils/Opciones'
 import { usePolloStore } from '@/stores/Pollos'
 import type { PollosResponseDto } from '@/models/Pollos/PollosResponseDto'
@@ -92,7 +93,7 @@ const columns: QTableColumn<PollosResponseDto>[] = [
     field: 'tipoPollo',
     align: 'left',
     sortable: true,
-    format: (v: string) => etiqueta(tiposDePollo, v),
+    format: (v: TipoDePolloNombre) => etiqueta(tiposDePollo, v),
   },
   {
     name: 'tipoAlimento',
@@ -100,7 +101,7 @@ const columns: QTableColumn<PollosResponseDto>[] = [
     field: 'tipoAlimento',
     align: 'left',
     sortable: true,
-    format: (v: string) => etiqueta(tiposDeAlimento, v),
+    format: (v: TipoDeAlimentoNombre) => etiqueta(tiposDeAlimento, v),
   },
   { name: 'acciones', label: 'Acciones', field: 'id', align: 'right' },
 ]
@@ -118,7 +119,6 @@ function abrirEdicion(id: number) {
 }
 function cerrarFormulario() {
   mostrarFormulario.value = false
-  recargar()
 }
 function confirmarBaja(id: number) {
   idABorrar.value = id
@@ -130,7 +130,6 @@ async function eliminar() {
     await polloStore.borrar(idABorrar.value)
   }
   confirmandoBaja.value = false
-  recargar()
 }
 
 onMounted(() => {

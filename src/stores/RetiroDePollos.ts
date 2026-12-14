@@ -39,30 +39,34 @@ export const useRetiroDePollosStore = defineStore('retiroDePollos', () => {
     }
   }
 
-  async function create(dto: RetiroDePollosRequestDto) {
+  async function create(dto: RetiroDePollosRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.post('/RetiroDePollos/Crear', dto)
       notificarExito('Retiro de pollos registrado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('Error al registrar el retiro')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'Error al registrar el retiro'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
-  async function update(id: number, dto: RetiroDePollosRequestDto) {
+  async function update(id: number, dto: RetiroDePollosRequestDto): Promise<boolean> {
     loading.value = true
     try {
       await api.put(`/RetiroDePollos/Editar?id=${id}`, dto)
       notificarExito('Retiro actualizado correctamente')
       await fetchAll()
-    } catch {
-      notificarError('No se pudo actualizar el retiro')
+      return true
+    } catch (e) {
+      notificarError(mensajeDeError(e, 'No se pudo actualizar el retiro'))
     } finally {
       loading.value = false
     }
+    return false
   }
 
   async function borrar(id: number) {
